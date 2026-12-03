@@ -51,11 +51,12 @@ test("real Windows host executes a read-only volume query and verifies Core Audi
       source: "desktop",
     });
 
-    assert.equal(result.status, "success");
+    const taskStates = result.plan?.tasks.map((task) => `${task.action}:${task.status}:${task.verification?.outcome || "none"}`).join(", ") || "no plan";
+    assert.equal(result.status, "success", `Observed task states: ${taskStates}`);
     assert.equal(result.verification?.verified, true);
     assert.equal(result.plan?.tasks.length, 2);
 
-    const inspection = result.plan!.tasks.find((task) => task.id === "inspect_foreground")!;
+    const inspection = result.plan!.tasks.find((task) => task.action === "ui.inspect")!;
     assert.equal(inspection.action, "ui.inspect");
     assert.equal(inspection.agent, "windows");
     assert.equal(inspection.verification?.verified, true);
@@ -63,7 +64,7 @@ test("real Windows host executes a read-only volume query and verifies Core Audi
     assert.ok(inspection.evidence?.some((entry) => entry.source === "windows-ui-automation.inspect"));
     assert.equal((inspection.result as any).data.valuesRead, false);
 
-    const task = result.plan!.tasks.find((candidate) => candidate.id === "read_volume")!;
+    const task = result.plan!.tasks.find((candidate) => candidate.action === "volume.get")!;
     assert.equal(task.action, "volume.get");
     assert.equal(task.agent, "windows");
     assert.equal(task.verification?.verified, true);

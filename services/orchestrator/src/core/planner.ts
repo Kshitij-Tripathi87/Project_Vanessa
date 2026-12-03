@@ -2,7 +2,7 @@ import { ConversationTurn, Plan, Task, RiskLevel, ExecuteCommandPayload } from "
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { getCatalogAction, renderAgentCatalog } from "../agents/agentCatalog.js";
-import { inferResourceWorkflow, type ResourceWorkflowRequest } from "./agentRouting.js";
+import { inferResourceWorkflow, inferWindowsControl, type ResourceWorkflowRequest } from "./agentRouting.js";
 import { resolvePlannerWorkspace } from "./contextBuilder.js";
 import { modelRouter } from "./router.js";
 import { eventBus } from "./eventBus.js";
@@ -366,6 +366,21 @@ export class VanessaPlanner {
       const plan = this.createResourceWorkflowPlan(
         command, resourceRequest, planId, recentContext, workspaceRoot, requestContext.requestId,
       );
+      eventBus.emitEvent("plan:created", plan);
+      return plan;
+    }
+
+    // The narrow read-only network request has a fixed reviewed plan. No model
+    // output is needed to choose an action or expand its permissions.
+    if (inferWindowsControl(command)?.action === "network.diagnose") {
+      signal?.throwIfAborted();
+      const task = this.enrichTask({
+        id: `${planId}_network_diagnose`, agent: "windows", action: "network.diagnose",
+        params: {}, dependsOn: [], status: "pending", risk: "low", requestId: requestContext.requestId,
+      }, command, recentContext, workspaceRoot);
+      const plan: Plan = { id: planId, command, requestId: requestContext.requestId,
+        source: requestContext.source === "relay" ? undefined : requestContext.source,
+        intent: "single_task", risk: "low", tasks: [task], createdAt: Date.now() };
       eventBus.emitEvent("plan:created", plan);
       return plan;
     }

@@ -192,9 +192,10 @@ export class WindowsAgent implements SpecialistAgent {
           evidence: res.success ? [{ description: `Observed Wi-Fi adapter status: ${res.status}.`, source: "windows-network.adapter-readback", timestamp: startTime }] : [],
           artifacts: [],
           data: {
+            outcome: res.success ? "succeeded" : "failed",
             actionsAttempted: ["Get-NetAdapter Wi-Fi Status"],
             actualObservations: `Wi-Fi status: ${res.status}`,
-            failures: [],
+            failures: res.success ? [] : ["Wi-Fi adapter status could not be read."],
             status: res.status,
           },
           verification: {

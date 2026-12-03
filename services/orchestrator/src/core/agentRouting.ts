@@ -185,6 +185,11 @@ export function inferWindowsControl(command: string): WindowsControlRequest | nu
   if (!normalized || hasExplicitNegation(normalized) || /\b(?:and then|and also|then|after that|and)\b/i.test(normalized)) return null;
   const lower = normalized.toLowerCase();
 
+  if (/\b(?:show|read|check|inspect)\b/i.test(lower) &&
+      /\b(?:local\s+network|network\s+adapter|network\s+interface)\s+(?:configuration|settings|details)\b/i.test(lower)) {
+    return { action: "network.diagnose", params: {} };
+  }
+
   if (
     /\b(?:inspect|examine|list|enumerate|show)\b/i.test(lower) &&
     /\b(?:active|current|foreground)\s+(?:windows?\s+)?(?:window|app|application)\b/i.test(lower) &&
