@@ -24,7 +24,25 @@ function evaluateInRenderer(debuggerUrl, expression, timeoutMs = 12000) {
       try { message = JSON.parse(data.toString()); } catch { return; }
       if (message.id !== 1) return;
       if (message.error || message.result?.exceptionDetails) {
-        return finish(new Error('Electron renderer probe failed; inspect renderer diagnostics.'));
+        // Only report fixed synthetic-smoke failure labels. DevTools exception
+        // descriptions can contain arbitrary renderer data and stack traces.
+        const details = JSON.stringify(message.result?.exceptionDetails || message.error);
+        const known = [
+          'Desktop UI did not become ready',
+          'Built renderer security policy unavailable',
+          'OS-backed conversation storage unavailable',
+          'Smoke profile was not empty',
+          'Synthetic snapshot was not saved',
+          'Synthetic snapshot did not survive restart',
+          'Desktop panel control unavailable',
+          'Restored conversation did not become ready',
+          'Synthetic snapshot could not be cleared',
+          'Synthetic snapshot still exists after clear',
+          'Local voice session was not ready',
+          'Local voice socket failed',
+          'Voice origin was rejected',
+        ].find((reason) => details.includes(reason));
+        return finish(new Error(`Electron renderer probe failed: ${known || 'unclassified renderer exception'}.`));
       }
       finish(null, message.result?.result?.value);
     });

@@ -22,6 +22,7 @@ test("a returned object without an explicit outcome is partial, not verified suc
   assert.equal(outcome, "partial");
   assert.equal(task.verification?.verified, false);
   assert.equal(task.verification?.outcome, "partial");
+  assert.equal(task.executionStatus, "attempted");
   assert.match(task.verification?.postconditions.join(" ") || "", /No explicit passing verification/);
 });
 
@@ -36,6 +37,7 @@ test("success:true without a passing verification remains unverified", () => {
   assert.equal(outcome, "partial");
   assert.equal(task.verification?.verified, false);
   assert.equal(task.verification?.outcome, "partial");
+  assert.equal(task.executionStatus, "executed");
   assert.match(task.verification?.postconditions.join(" ") || "", /did not provide a passing verification result/);
 });
 
@@ -51,6 +53,7 @@ test("a passing verification with concrete details is accepted as success", () =
   assert.equal(outcome, "success");
   assert.equal(task.verification?.verified, true);
   assert.equal(task.verification?.outcome, "succeeded");
+  assert.equal(task.executionStatus, "verified");
   assert.equal(task.verification?.postconditions[0], "Brightness value read back as 70 percent.");
 });
 
@@ -66,6 +69,7 @@ test("a failed verification remains failed even when execution returned data", (
   assert.equal(outcome, "failed");
   assert.equal(task.verification?.verified, false);
   assert.equal(task.verification?.outcome, "failed");
+  assert.equal(task.executionStatus, "failed");
 });
 
 test("explicit failed or blocked status overrides a contradictory passing verification", () => {

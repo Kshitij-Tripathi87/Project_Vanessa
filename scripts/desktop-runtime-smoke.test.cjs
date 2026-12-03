@@ -25,6 +25,20 @@ test('renderer smoke transport waits for the matching evaluation response', asyn
   }
 });
 
+test('renderer smoke reports only allowlisted synthetic failures', async () => {
+  const server = new WebSocketServer({ port: 0, host: '127.0.0.1' });
+  await once(server, 'listening');
+  server.on('connection', (socket) => socket.on('message', () => socket.send(JSON.stringify({
+    id: 1, result: { exceptionDetails: { text: 'Synthetic snapshot did not survive restart; secret=hidden' } },
+  }))));
+  try {
+    await assert.rejects(evaluateInRenderer(`ws://127.0.0.1:${server.address().port}`, 'true'),
+      (error) => error.message.includes('Synthetic snapshot did not survive restart') && !error.message.includes('hidden'));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test('renderer smoke probes are synthetic and reject unknown phases', () => {
   assert.throws(() => historyProbeExpression('bad', true, true), /Invalid runtime smoke phase/);
   const write = historyProbeExpression('write', true, true);

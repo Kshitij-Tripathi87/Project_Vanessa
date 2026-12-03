@@ -701,6 +701,7 @@ export async function approveTask(taskId: string): Promise<Task | null> {
     task.critic = verdict;
     if (!verdict.passed && outcome === "success") {
       outcome = "failed";
+      task.executionStatus = "failed";
       task.error = task.error || verdict.feedback;
     } else if (!verdict.passed) {
       task.error = task.error || verdict.feedback;
@@ -1075,6 +1076,7 @@ export async function runPlan(plan: Plan): Promise<Task[]> {
       task.critic = verdict;
       if (!verdict.passed && outcome === "success") {
         outcome = "failed";
+        task.executionStatus = "failed";
         task.error = task.error || verdict.feedback;
       } else if (!verdict.passed) {
         task.error = task.error || verdict.feedback;

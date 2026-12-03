@@ -62,6 +62,9 @@ export type TaskStatus =
   | "interrupted"
   | "reconciling";
 
+/** What the runtime can substantiate about an action, separate from lifecycle state. */
+export type ExecutionStatus = "attempted" | "executed" | "verified" | "failed";
+
 export type RiskLevel = "low" | "medium" | "high";
 
 export type PermissionStatus = "allowed" | "confirm" | "blocked";
@@ -139,6 +142,7 @@ export interface Task {
   skillName?: string;
   critic?: CriticVerdict;
   verification?: TaskVerificationResult;
+  executionStatus?: ExecutionStatus;
   risk?: RiskLevel;
   result?: any;
   error?: string;

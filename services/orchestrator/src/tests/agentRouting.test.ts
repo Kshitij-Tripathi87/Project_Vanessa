@@ -105,6 +105,10 @@ test("routes single-intent Windows controls deterministically", () => {
   assert.deepEqual(inferWindowsControl("Check my Wi-Fi adapter status"), {
     action: "wifi.status", params: {},
   });
+  assert.deepEqual(inferWindowsControl("Show my local network configuration"), {
+    action: "network.diagnose", params: {},
+  });
+  assert.equal(inferWindowsControl("Change my local network configuration"), null);
   assert.deepEqual(inferWindowsControl("Set system volume to 35 percent"), {
     action: "volume.set", params: { level: 35 },
   });

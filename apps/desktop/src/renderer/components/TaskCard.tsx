@@ -244,7 +244,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task }) => {
 
       {task.verification && (
         <div style={{ fontSize: "11px", color: task.verification.verified ? "#6ee7b7" : "#fbbf24" }}>
-          {task.verification.verified ? "Verified" : "Not verified"}: {task.verification.details || task.verification.postconditions.join("; ")}
+          {task.executionStatus ? `${task.executionStatus[0].toUpperCase()}${task.executionStatus.slice(1)}` : task.verification.verified ? "Verified" : "Not verified"}: {task.verification.details || task.verification.postconditions.join("; ")}
         </div>
       )}
 
