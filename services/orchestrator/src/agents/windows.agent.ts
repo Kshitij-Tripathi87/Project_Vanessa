@@ -1,4 +1,5 @@
 import { runPowerShell } from "./powershell.js";
+import { readNetworkSnapshot, type NetworkSnapshot } from "./windows-network-diagnostics.js";
 import { inspectForegroundWindow, invokeForegroundControl, type ForegroundWindowInspection, type UiAutomationClickRequest, type UiAutomationClickResult } from "./windows-ui-automation.js";
 import { executeWindowsAudio, type WindowsAudioRequest, type WindowsAudioResult } from "./windows-audio.js";
 import { executeWindowsControl, type WindowsControlRequest, type WindowsControlResult } from './windows-controls.js';
@@ -18,10 +19,12 @@ export class WindowsAgent implements SpecialistAgent {
     private readonly control: (request: WindowsControlRequest) => Promise<WindowsControlResult> = executeWindowsControl,
     private readonly inspectForeground: () => Promise<ForegroundWindowInspection> = () => inspectForegroundWindow(runPowerShell),
     private readonly invokeForeground: (request: UiAutomationClickRequest) => Promise<UiAutomationClickResult> = (request) => invokeForegroundControl(runPowerShell, request),
+    private readonly networkSnapshot: () => Promise<NetworkSnapshot> = readNetworkSnapshot,
   ) {}
   id = "windows";
   capabilities = [
     "wifi_adapter_control",
+    "network_diagnostics",
     "bluetooth_control",
     "brightness_control",
     "volume_control",
@@ -49,6 +52,24 @@ export class WindowsAgent implements SpecialistAgent {
     const startTime = new Date().toISOString();
 
     switch (action) {
+      case "network.diagnose": {
+        try {
+          const snapshot = await this.networkSnapshot();
+          const summary = `Read ${snapshot.adapters.length} local network adapter(s). This does not establish internet connectivity.`;
+          return {
+            agentId: this.id, status: "completed", success: true, summary, spokenSummary: summary,
+            evidence: [{ description: summary, source: "windows-network.local-snapshot", timestamp: startTime, data: snapshot }],
+            artifacts: [], verification: { passed: true, details: summary },
+            data: { outcome: "succeeded", snapshot, actionsAttempted: ["Read local network configuration"], actualObservations: snapshot, failures: [] },
+          };
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : "Network configuration could not be read.";
+          return { agentId: this.id, status: "failed", success: false,
+            summary: detail, spokenSummary: "I could not read the local network configuration.",
+            evidence: [], artifacts: [], verification: { passed: false, details: detail },
+            data: { outcome: "failed", actionsAttempted: ["Read local network configuration"], failures: [detail] } };
+        }
+      }
       case "ui.inspect":
       case "windows.ui_inspect": {
         const result = await this.inspectForeground();
@@ -164,11 +185,11 @@ export class WindowsAgent implements SpecialistAgent {
         const res = await this.wifiStatus();
         return {
           agentId: this.id,
-          status: "completed",
+          status: res.success ? "completed" : "failed",
           success: res.success,
           summary: `Wi-Fi adapter status: ${res.status}`,
           spokenSummary: res.spokenSummary,
-          evidence: [],
+          evidence: res.success ? [{ description: `Observed Wi-Fi adapter status: ${res.status}.`, source: "windows-network.adapter-readback", timestamp: startTime }] : [],
           artifacts: [],
           data: {
             actionsAttempted: ["Get-NetAdapter Wi-Fi Status"],
@@ -389,7 +410,7 @@ export class WindowsAgent implements SpecialistAgent {
       return {
         success: status !== "Unknown",
         status,
-        spokenSummary: `Wi-Fi is ${status.toLowerCase() === "up" ? "connected and operational" : status}.`,
+        spokenSummary: `Wi-Fi adapter status is ${status}. Internet connectivity was not tested.`,
       };
     } catch {
       return { success: false, status: "Unknown", spokenSummary: "I could not verify the Wi-Fi adapter status." };

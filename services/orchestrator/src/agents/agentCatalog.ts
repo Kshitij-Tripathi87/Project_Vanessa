@@ -70,6 +70,7 @@ export const AGENT_CATALOG: CatalogAgent[] = [
     purpose: "Perform bounded Windows settings, application, and screenshot actions through PowerShell.",
     limitations: "Windows only; radio actions may need hardware/admin rights. Wi-Fi, Bluetooth, volume, and close-app handlers have success-returning failure paths, so their success flags do not independently prove the requested state. No arbitrary desktop clicking.",
     actions: [
+      action("network.diagnose", "Read a bounded local adapter, IPv4, gateway, and DNS configuration snapshot without probing external hosts or changing settings.", {}, "Verified local configuration snapshot; internet access is not established.", "low", true, ["net_adapter_control"]),
       action("wifi.restart_adapter", "Attempt Wi-Fi adapter restart; temporarily interrupts connectivity.", {}, "AgentResult with data.adapter and data.connected; reported connectivity can be optimistic.", "high", true, ["net_adapter_control"]),
       action("wifi.status", "Read the Wi-Fi adapter's observed status.", {}, "AgentResult with data.status or an unverified/unknown status.", "low", true, ["net_adapter_control"]),
       action("brightness.list", "List active displays that expose brightness control and their observed levels.", {}, "Verified discovery snapshot with display IDs, names and supported levels.", "low", true, ["windows_setting_toggle"]),
