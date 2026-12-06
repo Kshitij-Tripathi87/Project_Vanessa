@@ -18,6 +18,8 @@ export type MobileTool<T = any> = {
   idempotent: boolean;
   queue: "read" | "ui";
   noVerifyReason?: string;
+  /** Explicitly reviewed evidence of an observed state or postcondition. */
+  verifiedPostcondition?: true;
   confirmSummary?: (args: T) => string;
   persistResult?: boolean;
   handler: (args: T, context: MobileToolContext) => Promise<unknown>;
@@ -150,6 +152,7 @@ export function createMobileToolRegistry(): MobileTool<any>[] {
   return [
     {
       name: "system_status",
+      verifiedPostcondition: true,
       description: "Get PC CPU and memory usage. Example: system_status({}).",
       argsSchema: SystemArgs,
       manifestSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -181,6 +184,7 @@ export function createMobileToolRegistry(): MobileTool<any>[] {
     },
     {
       name: "find_file",
+      verifiedPostcondition: true,
       description: "Find a file by name under approved PC folders. Example: find_file({name:'report',extension:'.pdf'}).",
       argsSchema: FindArgs,
       manifestSchema: { type: "object", properties: { name: { type: "string", minLength: 1, maxLength: 180 }, folder: { type: "string", maxLength: 240 }, extension: { type: "string", pattern: "^\\.[a-zA-Z0-9]{1,12}$" }, modifiedAfter: { type: "integer", minimum: 0 }, modifiedBefore: { type: "integer", minimum: 0 }, maxResults: { type: "integer", minimum: 1, maximum: 50, default: 10 } }, required: ["name"], additionalProperties: false },
@@ -215,7 +219,7 @@ export function createMobileToolRegistry(): MobileTool<any>[] {
       verifier: async (_args, result) => (result as any)?.launched === true && Number.isInteger((result as any)?.pid),
     },
     {
-      name: "set_volume", description: "Set the Windows default output volume from 0 to 100. Example: set_volume({volumePercent:35}).",
+      name: "set_volume", verifiedPostcondition: true, description: "Set the Windows default output volume from 0 to 100. Example: set_volume({volumePercent:35}).",
       argsSchema: VolumeArgs, manifestSchema: { type: "object", properties: { volumePercent: { type: "integer", minimum: 0, maximum: 100 } }, required: ["volumePercent"], additionalProperties: false },
       tier: 1, timeoutMs: 35_000, idempotent: true, queue: "ui",
       handler: async (args, { signal }) => {
