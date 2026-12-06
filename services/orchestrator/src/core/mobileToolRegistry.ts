@@ -184,11 +184,11 @@ export function createMobileToolRegistry(): MobileTool<any>[] {
     },
     {
       name: "find_file",
-      verifiedPostcondition: true,
       description: "Find a file by name under approved PC folders. Example: find_file({name:'report',extension:'.pdf'}).",
       argsSchema: FindArgs,
       manifestSchema: { type: "object", properties: { name: { type: "string", minLength: 1, maxLength: 180 }, folder: { type: "string", maxLength: 240 }, extension: { type: "string", pattern: "^\\.[a-zA-Z0-9]{1,12}$" }, modifiedAfter: { type: "integer", minimum: 0 }, modifiedBefore: { type: "integer", minimum: 0 }, maxResults: { type: "integer", minimum: 1, maximum: 50, default: 10 } }, required: ["name"], additionalProperties: false },
-      tier: 0, timeoutMs: 15_000, idempotent: true, queue: "read",
+      tier: 0, timeoutMs: 15_000, idempotent: true, queue: "read", persistResult: false,
+      // File-search paths remain transient. The gateway exposes only compact names/sizes.
       handler: async (args, { signal }) => findFiles(args as z.infer<typeof FindArgs>, signal),
       verifier: async (_args, result) => !!result && Array.isArray((result as any).files),
     },
