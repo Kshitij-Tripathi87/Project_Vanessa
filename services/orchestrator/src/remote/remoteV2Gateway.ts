@@ -17,6 +17,7 @@ import { WebSocket, WebSocketServer, type RawData } from "ws";
 import type { MobileTaskRecord } from "../core/mobileTaskEngine.js";
 import type { RemotePairingRegistry } from "./remotePairingRegistry.js";
 import type { RemoteTaskService } from "./remoteTaskService.js";
+import { remoteCompletionSummary } from "../core/remoteVerification.js";
 
 const MAX_CONNECTIONS = 5;
 const MAX_MESSAGES_PER_SECOND = 20;
@@ -653,14 +654,12 @@ export class RemoteV2Gateway {
             if (!["succeeded", "failed", "cancelled", "timed_out"].includes(state)) continue;
             const succeeded = state === "succeeded";
             const compact = compactRemoteResult(item.task.tool, item.task.result);
+            const verification = this.options.tasks.verificationForTask(item.task.tool, succeeded);
             await this.send(peer, "task.result", {
               taskId: item.task.taskId,
               status: succeeded ? "succeeded" : state === "cancelled" ? "cancelled" : state === "timed_out" ? "timed_out" : "failed",
-              verification: {
-                status: succeeded ? "verified" : "failed",
-                summary: succeeded ? "The PC-side verifier accepted the operation result." : "The task ended without a verified successful result.",
-              },
-              safeSummary: item.snapshot.safeSummary,
+              verification,
+              safeSummary: succeeded ? remoteCompletionSummary(item.task.tool, verification) : item.snapshot.safeSummary,
               ...(compact ? { result: compact } : {}),
               eventSeq: ++peer.eventSeq,
               completedAt: item.snapshot.completedAt ?? item.snapshot.updatedAt,
@@ -707,14 +706,12 @@ export class RemoteV2Gateway {
     if (TERMINAL_STATES.has(task.state)) {
       const succeeded = task.state === "done";
       const result = compactRemoteResult(task.tool, task.result ?? event.ephemeralResult);
+      const verification = this.options.tasks.verificationForTask(task.tool, succeeded);
       await this.send(peer, "task.result", {
         taskId: task.taskId,
         status: succeeded ? "succeeded" : task.state === "cancelled" ? "cancelled" : task.state === "timed_out" ? "timed_out" : "failed",
-        verification: {
-          status: succeeded ? "verified" : "failed",
-          summary: succeeded ? "The PC-side verifier accepted the operation result." : "The task ended without a verified successful result.",
-        },
-        safeSummary: succeeded ? `"${task.tool}" completed and passed PC verification.` : `"${task.tool}" did not complete successfully.`,
+        verification,
+        safeSummary: succeeded ? remoteCompletionSummary(task.tool, verification) : `"${task.tool}" did not complete successfully.`,
         ...(result ? { result } : {}),
         eventSeq,
         completedAt: this.now(),

@@ -35,6 +35,17 @@ test("registry schemas reject missing and wrong-type arguments and all tools hav
   assert.equal(status.argsSchema.safeParse({}).success, true);
 });
 
+test("remote registry marks observed read-backs explicitly and keeps file results transient", () => {
+  const tools = new Map(createMobileToolRegistry().map((tool) => [tool.name, tool]));
+  assert.equal(tools.get("system_status")?.verifiedPostcondition, true);
+  assert.equal(tools.get("set_volume")?.verifiedPostcondition, true);
+  assert.equal(tools.get("open_app")?.verifiedPostcondition, undefined);
+  assert.equal(tools.get("open_url")?.verifiedPostcondition, undefined);
+  assert.equal(tools.get("find_file")?.persistResult, false);
+  assert.equal(tools.get("find_file")?.verifiedPostcondition, undefined);
+  assert.equal(tools.get("take_screenshot")?.persistResult, false);
+});
+
 test("task execution verifies results and idempotency returns the original task", withDb(async (dbPath) => {
   let runs = 0;
   const tool = {

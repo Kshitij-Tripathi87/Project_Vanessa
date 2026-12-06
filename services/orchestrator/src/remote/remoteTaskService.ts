@@ -126,6 +126,11 @@ export class RemoteTaskService {
     this.now = options.now ?? Date.now;
   }
 
+  /** Local task policy is PC-owned; phone payloads cannot assert verification. */
+  verificationForTask(capability: string, succeeded: boolean) {
+    return this.engine.verificationForTask(capability, succeeded);
+  }
+
   manifestSnapshot(keyId: string): RemotePayloadFor<"manifest.snapshot"> {
     const device = this.requireTrustedDevice(keyId);
     const granted = new Set(device.grantedScopes);

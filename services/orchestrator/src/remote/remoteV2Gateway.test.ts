@@ -49,6 +49,7 @@ function statusTool(): MobileTool {
   const schema = z.object({}).strict();
   return {
     name: "system_status",
+    verifiedPostcondition: true,
     description: "Read PC status for the paired phone.",
     argsSchema: schema,
     manifestSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -329,6 +330,7 @@ test("v2 WebSocket pairs a phone, authenticates it, executes a PC task and retur
     assert.equal(verifyRemoteEnvelopeSignature(pc.publicKey, recoveredResult).ok, true);
     assert.equal((recoveredResult.payload as Record<string, any>).taskId, acceptedPayload.taskId);
     assert.equal((recoveredResult.payload as Record<string, any>).status, "succeeded");
+    assert.equal((recoveredResult.payload as Record<string, any>).verification.status, "verified");
     await next("sync.complete");
 
     // Replaying the exact signed ping is detected by message ID even when
