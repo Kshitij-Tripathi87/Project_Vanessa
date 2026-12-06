@@ -14,6 +14,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { mobileToolRegistry, type MobileTool } from "./mobileToolRegistry.js";
 import { privacyGuard } from "./privacy.js";
+import { describeRemoteVerification, remoteCompletionSummary, type RemoteVerificationReport } from "./remoteVerification.js";
 
 export type MobileTaskState = "queued" | "validating" | "awaiting_confirm" | "running" | "verifying" | "done" | "failed" | "cancelled" | "timed_out";
 export type MobileTaskRecord = { taskId: string; requestId: string; tool: string; state: MobileTaskState; result?: unknown; error?: string; actionHash?: string };
@@ -105,6 +106,12 @@ export class MobileTaskEngine {
   }
 
   getManifest() { return { version: "1.0.0", tools: this.tools.map(({ name, description, manifestSchema, tier }) => ({ name, description, argsSchema: manifestSchema, tier })) }; }
+
+  /** A successful handler/verifier pair is not automatically proof that the intended OS effect occurred. */
+  verificationForTask(toolName: string, succeeded: boolean): RemoteVerificationReport {
+    const tool = this.tools.find((item) => item.name === toolName);
+    return describeRemoteVerification(tool, succeeded);
+  }
 
   /** Return only explicitly-reviewed capabilities with server-owned scopes and policy tiers. */
   getRemoteCapabilities(): RemoteCapability[] {
@@ -229,7 +236,7 @@ export class MobileTaskEngine {
       if (!task) continue;
       const terminal = ["done", "failed", "cancelled", "timed_out"].includes(row.state);
       const safeSummary = row.state === "done"
-        ? "The PC task completed and passed its independent verifier."
+        ? remoteCompletionSummary(row.tool, this.verificationForTask(row.tool, true))
         : row.state === "awaiting_confirm"
           ? "The PC task is awaiting an approval decision."
           : terminal
